@@ -92,15 +92,24 @@ function updateModeButtons()
     document.getElementById("btnToggleAll").textContent = "全部展開";
 }
 
-function showToast(msg)
+function parseTimestamp(raw)
 {
-    const toast = document.getElementById("toast");
-    toast.textContent = msg;
-    toast.classList.add("show");
-    setTimeout(() =>
+    if(raw === null || raw === undefined || raw === "")
     {
-        toast.classList.remove("show");
-    }, 3000);
+        return null;
+    }
+    if(typeof raw === "number")
+    {
+        // 若為 10 位數秒級時間戳記，轉成毫秒
+        return (raw < 10000000000) ? raw * 1000 : raw;
+    }
+    if(/^\d+$/.test(String(raw)))
+    {
+        const num = Number(raw);
+        return (num < 10000000000) ? num * 1000 : num;
+    }
+    const parsed = Date.parse(String(raw));
+    return isNaN(parsed) ? null : parsed;
 }
 
 async function fetchBackupData()
@@ -123,19 +132,20 @@ async function fetchBackupData()
         plantMap.clear();
         allPlants.forEach((p) =>
         {
-            plantMap.set(p.id, p);
+            plantMap.set(String(p.id), p);
         });
 
         coverPhotoMap.clear();
         allPhotos.forEach((ph) =>
         {
-            if(ph.fileId && (ph.isCover || !coverPhotoMap.has(ph.plantId)))
+            const pid = String(ph.plantId);
+            if(ph.fileId && (ph.isCover || !coverPhotoMap.has(pid)))
             {
-                coverPhotoMap.set(ph.plantId, ph.fileId);
+                coverPhotoMap.set(pid, ph.fileId);
             }
         });
 
-        statusBar.textContent = `最新圖鑑更新：${data.backupName} ｜ 共 ${allPlants.length} 株植物、${allPhotos.length} 筆影像紀錄`;
+        statusBar.textContent = `最新備份：${data.backupName} ｜ 共 ${allPlants.length} 株植物、${allPhotos.length} 筆影像紀錄`;
         renderCurrentView();
     }
     catch(err)
@@ -204,6 +214,12 @@ function renderTaxonomyView(kw)
         return true;
     });
 
+    if(filtered.length === 0)
+    {
+        container.innerHTML = `<div class="empty-hint">找不到符合條件的植物紀錄。</div>`;
+        return;
+    }
+
     const familyMap = new Map();
     filtered.forEach((p) =>
     {
@@ -271,7 +287,7 @@ function renderTaxonomyView(kw)
                 const card = document.createElement("div");
                 card.className = "plant-card";
 
-                const coverFileId = coverPhotoMap.get(plant.id);
+                const coverFileId = coverPhotoMap.get(String(plant.id));
                 if(coverFileId)
                 {
                     const img = document.createElement("img");
@@ -317,21 +333,20 @@ function renderTaxonomyView(kw)
     });
 }
 
-/* ==================== 模式二：日期時間軸 ==================== */
+/* ==================== 模式二：生長日誌時間軸 ==================== */
 function renderTimelineView(kw)
 {
     const container = document.getElementById("albumContainer");
     container.innerHTML = "";
 
-    // 結合照片與對應植物資訊並依日期由新到舊排序
     const validRecords = [];
     allPhotos.forEach((ph) =>
     {
-        if(!ph.fileId || !ph.date)
+        if(!ph.fileId)
         {
             return;
         }
-        const plant = plantMap.get(ph.plantId);
+        const plant = plantMap.get(String(ph.plantId));
         if(!plant)
         {
             return;
@@ -351,12 +366,20 @@ function renderTimelineView(kw)
                 return;
             }
         }
-        validRecords.push({ photo: ph, plant: plant, timestamp: Number(ph.date) });
+
+        // 若照片沒有日期，退而使用該植株的入手日期或當前時間避免整筆被隱藏
+        const ts = parseTimestamp(ph.date) || parseTimestamp(plant.acquireDate) || Date.now();
+        validRecords.push({ photo: ph, plant: plant, timestamp: ts });
     });
+
+    if(validRecords.length === 0)
+    {
+        container.innerHTML = `<div class="empty-hint">找不到符合條件的生長日誌影像。</div>`;
+        return;
+    }
 
     validRecords.sort((a, b) => b.timestamp - a.timestamp);
 
-    // 依 年 -> 月 -> 日(YYYY/MM/DD) 分組
     const yearMap = new Map();
     validRecords.forEach((item) =>
     {
@@ -399,7 +422,6 @@ function renderTimelineView(kw)
             });
         });
 
-        // 預設展開最新一年與最新一個月，讓朋友一打開就能看到照片
         const expandYear = kw.length > 0 || isAllExpanded || isFirstYear;
         isFirstYear = false;
 
@@ -524,7 +546,8 @@ function openDetailModal(plant, fileId, photoDateStr)
 
     title.textContent = plant.name;
     const statusText = (plant.status === "ALIVE") ? "存活中" : "已死亡 / 紀錄封存";
-    const acquireDate = plant.acquireDate ? new Date(plant.acquireDate).toLocaleDateString("zh-TW") : "無紀錄";
+    const acquireTs = parseTimestamp(plant.acquireDate);
+    const acquireDate = acquireTs ? new Date(acquireTs).toLocaleDateString("zh-TW") : "無紀錄";
     const dateLine = photoDateStr ? `拍攝日期：${photoDateStr}<br>` : "";
 
     meta.innerHTML = `
