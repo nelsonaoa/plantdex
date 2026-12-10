@@ -1,5 +1,5 @@
 // 請填入你部署後的 Google Apps Script 網頁應用程式網址
-const GAS_API_URL = "https://script.google.com/macros/s/YOUR_DEPLOYED_SCRIPT_ID/exec";
+const GAS_API_URL = "https://script.google.com/macros/s/AKfycbwJn1jCGJkG1Yq9bwhkMeZlrdpodzMoCv1wXle8_3hprIbn2n5VZbeC6qfoNyre1pJrQA/exec";
 
 let allPlants = [];
 let allPhotos = [];
