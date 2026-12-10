@@ -1,0 +1,512 @@
+:root
+{
+    --bg-page: #FDFBFE;
+    --family-bg: #CBBCE2;
+    --family-text: #332940;
+    --genus-bg: #ECE5F6;
+    --genus-text: #3E334D;
+    --timeline-line: #CBBCE2;
+    --timeline-dot: #B39DDB;
+    --card-radius: 12px;
+    --primary-purple: #6750A4;
+    --dead-red: #D93025;
+}
+
+*
+{
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body
+{
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif;
+    background-color: var(--bg-page);
+    color: #1D1B20;
+    padding: 12px;
+    max-width: 1200px;
+    margin: 0 auto;
+}
+
+/* 頂部控制列 */
+.top-bar
+{
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    margin-bottom: 12px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid #E6E0E9;
+}
+
+.mode-switch
+{
+    display: inline-flex;
+    background: #ECE5F6;
+    padding: 3px;
+    border-radius: 12px;
+    gap: 2px;
+}
+
+.mode-switch .btn-pill
+{
+    border: none;
+    background: transparent;
+    border-radius: 9px;
+    padding: 6px 12px;
+}
+
+.mode-switch .btn-pill.active
+{
+    background: var(--primary-purple);
+    color: #FFFFFF;
+}
+
+.btn-pill
+{
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 14px;
+    border-radius: 10px;
+    border: 1px solid #79747E;
+    background: #FFFFFF;
+    color: #1D1B20;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background-color 0.15s;
+}
+
+.btn-pill:hover
+{
+    background-color: #F3EDF7;
+}
+
+.mode-switch .btn-pill.active:hover
+{
+    background-color: #563E94;
+}
+
+.search-box
+{
+    flex: 1;
+    min-width: 160px;
+}
+
+.search-box input
+{
+    width: 100%;
+    padding: 7px 12px;
+    border-radius: 10px;
+    border: 1px solid #79747E;
+    font-size: 14px;
+    outline: none;
+    background: #FFFFFF;
+}
+
+.search-box input:focus
+{
+    border-color: var(--primary-purple);
+    box-shadow: 0 0 0 2px rgba(103, 80, 164, 0.15);
+}
+
+.status-bar
+{
+    font-size: 13px;
+    color: #49454F;
+    margin-bottom: 12px;
+}
+
+/* ==================== 模式一：科屬分類 ==================== */
+.family-group
+{
+    margin-bottom: 10px;
+}
+
+.family-header
+{
+    background-color: var(--family-bg);
+    color: var(--family-text);
+    padding: 10px 14px;
+    border-radius: 10px;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+    user-select: none;
+    display: flex;
+    align-items: center;
+    margin-bottom: 8px;
+}
+
+.family-header.collapsed::after
+{
+    content: "▼";
+    font-size: 13px;
+    margin-left: 4px;
+}
+
+.family-content
+{
+    padding-left: 8px;
+}
+
+.family-content.hidden
+{
+    display: none;
+}
+
+.genus-group
+{
+    margin-bottom: 8px;
+}
+
+.genus-header
+{
+    background-color: var(--genus-bg);
+    color: var(--genus-text);
+    padding: 9px 14px;
+    border-radius: 10px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    user-select: none;
+    display: flex;
+    align-items: center;
+    margin-bottom: 8px;
+}
+
+.genus-header.collapsed::after
+{
+    content: "▼";
+    font-size: 12px;
+    margin-left: 4px;
+}
+
+.plant-grid
+{
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-bottom: 10px;
+}
+
+.plant-grid.hidden
+{
+    display: none;
+}
+
+@media (min-width: 640px)
+{
+    .plant-grid
+    {
+        grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+        gap: 12px;
+    }
+}
+
+.plant-card
+{
+    position: relative;
+    aspect-ratio: 1 / 1;
+    border-radius: var(--card-radius);
+    overflow: hidden;
+    background-color: #E8E2EE;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+    cursor: pointer;
+}
+
+.plant-card img
+{
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    transition: transform 0.2s ease;
+}
+
+.plant-card:hover img
+{
+    transform: scale(1.03);
+}
+
+.placeholder
+{
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #79747E;
+    font-size: 12px;
+    padding: 8px;
+    text-align: center;
+}
+
+.card-label
+{
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    padding: 18px 8px 6px 8px;
+    background: linear-gradient(to top, rgba(255, 255, 255, 0.92) 0%, rgba(255, 255, 255, 0.65) 55%, rgba(255, 255, 255, 0) 100%);
+    font-size: 13px;
+    font-weight: 600;
+    color: #1D1B20;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.card-label span.name-text
+{
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.dead-icon
+{
+    flex-shrink: 0;
+    width: 14px;
+    height: 14px;
+    color: var(--dead-red);
+}
+
+/* ==================== 模式二：日期時間軸 ==================== */
+.timeline-wrapper
+{
+    position: relative;
+    padding-left: 14px;
+    border-left: 2px solid var(--timeline-line);
+    margin-left: 6px;
+}
+
+.year-group
+{
+    margin-bottom: 14px;
+}
+
+.year-header
+{
+    background-color: var(--genus-bg);
+    color: var(--family-text);
+    padding: 9px 14px;
+    border-radius: 10px;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+    user-select: none;
+    display: inline-flex;
+    align-items: center;
+    min-width: 240px;
+    max-width: 100%;
+    margin-bottom: 10px;
+}
+
+.year-header.collapsed::after,
+.month-header.collapsed::after
+{
+    content: "▼";
+    font-size: 12px;
+    margin-left: 6px;
+}
+
+.year-content.hidden,
+.month-content.hidden
+{
+    display: none;
+}
+
+.month-group
+{
+    margin-bottom: 12px;
+}
+
+.month-header
+{
+    background-color: var(--genus-bg);
+    color: var(--genus-text);
+    padding: 8px 14px;
+    border-radius: 10px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    user-select: none;
+    display: inline-flex;
+    align-items: center;
+    min-width: 170px;
+    margin-bottom: 12px;
+}
+
+.day-block
+{
+    position: relative;
+    margin-bottom: 16px;
+}
+
+.day-header
+{
+    display: flex;
+    align-items: center;
+    font-size: 15px;
+    font-weight: 700;
+    color: #1D1B20;
+    margin-bottom: 8px;
+}
+
+.day-header::before
+{
+    content: "";
+    position: absolute;
+    left: -20px;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background-color: var(--timeline-dot);
+}
+
+.timeline-grid
+{
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+}
+
+@media (min-width: 640px)
+{
+    .timeline-grid
+    {
+        grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+        gap: 14px;
+    }
+}
+
+.timeline-item
+{
+    cursor: pointer;
+}
+
+.timeline-thumb
+{
+    aspect-ratio: 1 / 1;
+    border-radius: var(--card-radius);
+    overflow: hidden;
+    background-color: #E8E2EE;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+    margin-bottom: 4px;
+}
+
+.timeline-thumb img
+{
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    transition: transform 0.2s ease;
+}
+
+.timeline-item:hover .timeline-thumb img
+{
+    transform: scale(1.03);
+}
+
+.timeline-caption
+{
+    font-size: 12.5px;
+    color: #1D1B20;
+    line-height: 1.35;
+    word-break: break-all;
+}
+
+/* ==================== 燈箱與提示 ==================== */
+.modal-backdrop
+{
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.75);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+    padding: 16px;
+}
+
+.modal-backdrop.active
+{
+    display: flex;
+}
+
+.modal-card
+{
+    background: #FFFFFF;
+    border-radius: 16px;
+    max-width: 480px;
+    width: 100%;
+    overflow: hidden;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+}
+
+.modal-img-wrap
+{
+    width: 100%;
+    max-height: 60vh;
+    background: #111;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.modal-img-wrap img
+{
+    max-width: 100%;
+    max-height: 60vh;
+    object-fit: contain;
+}
+
+.modal-info
+{
+    padding: 16px;
+}
+
+.modal-title
+{
+    font-size: 18px;
+    font-weight: 700;
+    margin-bottom: 6px;
+}
+
+.modal-meta
+{
+    font-size: 13px;
+    color: #49454F;
+    line-height: 1.6;
+}
+
+.toast
+{
+    position: fixed;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%) translateY(80px);
+    background: #322F35;
+    color: #F5EFF7;
+    padding: 10px 18px;
+    border-radius: 8px;
+    font-size: 14px;
+    opacity: 0;
+    transition: all 0.25s ease;
+    z-index: 2000;
+    pointer-events: none;
+}
+
+.toast.show
+{
+    transform: translateX(-50%) translateY(0);
+    opacity: 1;
+}
