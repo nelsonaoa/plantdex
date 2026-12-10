@@ -1,4 +1,3 @@
-// 請填入你部署後的 Google Apps Script 網頁應用程式網址
 const GAS_API_URL = "https://script.google.com/macros/s/AKfycbwJn1jCGJkG1Yq9bwhkMeZlrdpodzMoCv1wXle8_3hprIbn2n5VZbeC6qfoNyre1pJrQA/exec";
 
 let allPlants = [];
@@ -8,7 +7,6 @@ let plantPhotosMap = new Map();
 let coverPhotoMap = new Map();
 let imageUrlCache = new Map();
 
-// 精準對應 classificationOrder.families 與 classificationOrder.genera[familyName]
 let familyRankMap = new Map();
 let genusRankMapByFamily = new Map();
 
@@ -85,6 +83,11 @@ function bindEvents()
     {
         document.getElementById("detailModal").classList.remove("active");
     };
+
+    document.getElementById("photoLightbox").onclick = () =>
+    {
+        document.getElementById("photoLightbox").classList.remove("active");
+    };
 }
 
 function updateModeButtons()
@@ -158,7 +161,7 @@ function sortGenera(familyName, genusNames)
     });
 }
 
-function parseTimestamp(raw)
+function parseCustomDate(raw)
 {
     if(raw === null || raw === undefined || raw === "")
     {
@@ -181,10 +184,18 @@ function formatDateYMD(ts)
 {
     if(!ts)
     {
-        return "無日期紀錄";
+        return "未設定日期";
     }
     const d = new Date(ts);
     return `${d.getFullYear()}/${String(d.getMonth() + 1).padStart(2, "0")}/${String(d.getDate()).padStart(2, "0")}`;
+}
+
+function formatTaxonomyPath(plant)
+{
+    const fam = (plant.family && plant.family.trim()) ? plant.family.trim() : "未分類科";
+    const gen = (plant.genus && plant.genus.trim()) ? plant.genus.trim() : "未分類屬";
+    const spe = (plant.species && plant.species.trim()) ? plant.species.trim() : "未分類種";
+    return `${fam} / ${gen} / ${spe}`;
 }
 
 async function fetchBackupData()
@@ -212,7 +223,6 @@ async function fetchBackupData()
             plantMap.set(String(p.id), p);
         });
 
-        // 整理每株植物的所有照片並依日期由新到舊排序，同時找出封面圖
         plantPhotosMap.clear();
         coverPhotoMap.clear();
 
@@ -223,7 +233,8 @@ async function fetchBackupData()
                 return;
             }
             const pid = String(ph.plantId);
-            const ts = parseTimestamp(ph.date) || 0;
+            const rawDate = (ph.customDate !== undefined && ph.customDate !== null) ? ph.customDate : ph.date;
+            const ts = parseCustomDate(rawDate) || 0;
             const photoItem = { ...ph, timestamp: ts };
 
             if(!plantPhotosMap.has(pid))
@@ -339,7 +350,8 @@ function renderTaxonomyView(kw)
             const name = (p.name || "").toLowerCase();
             const family = (p.family || "").toLowerCase();
             const genus = (p.genus || "").toLowerCase();
-            if(!name.includes(kw) && !family.includes(kw) && !genus.includes(kw))
+            const species = (p.species || "").toLowerCase();
+            if(!name.includes(kw) && !family.includes(kw) && !genus.includes(kw) && !species.includes(kw))
             {
                 return;
             }
@@ -512,7 +524,7 @@ function renderTaxonomyView(kw)
     }
 }
 
-/* ==================== 模式二：生長日誌時間軸 ==================== */
+/* ==================== 模式二：生長日誌時間軸（完全依據 customDate） ==================== */
 function renderTimelineView(kw)
 {
     const container = document.getElementById("albumContainer");
@@ -535,14 +547,20 @@ function renderTimelineView(kw)
             const name = (plant.name || "").toLowerCase();
             const family = (plant.family || "").toLowerCase();
             const genus = (plant.genus || "").toLowerCase();
+            const species = (plant.species || "").toLowerCase();
             const label = (ph.label || "").toLowerCase();
-            if(!name.includes(kw) && !family.includes(kw) && !genus.includes(kw) && !label.includes(kw))
+            if(!name.includes(kw) && !family.includes(kw) && !genus.includes(kw) && !species.includes(kw) && !label.includes(kw))
             {
                 return;
             }
         }
 
-        const ts = parseTimestamp(ph.date) || Date.now();
+        const rawDate = (ph.customDate !== undefined && ph.customDate !== null) ? ph.customDate : ph.date;
+        const ts = parseCustomDate(rawDate);
+        if(!ts)
+        {
+            return;
+        }
         validRecords.push({ photo: ph, plant: plant, timestamp: ts });
     });
 
@@ -696,7 +714,7 @@ function renderTimelineView(kw)
     container.appendChild(wrapper);
 }
 
-/* ==================== 點擊卡片：顯示該植物所有照片紀錄與紀錄日期 ==================== */
+/* ==================== 點擊卡片：並排顯示科/屬/種與所有照片紀錄 ==================== */
 function openPlantHistoryModal(plant)
 {
     const modal = document.getElementById("detailModal");
@@ -706,10 +724,10 @@ function openPlantHistoryModal(plant)
 
     title.textContent = plant.name;
     const records = plantPhotosMap.get(String(plant.id)) || [];
-    subtitle.textContent = `${plant.family || "未分類科"} / ${plant.genus || "未分類屬"} ｜ 共 ${records.length} 筆影像紀錄`;
+    subtitle.textContent = `${formatTaxonomyPath(plant)} ｜ 共 ${records.length} 筆影像紀錄`;
 
     listWrap.innerHTML = "";
-    listWrap.scrollTop = 0;
+    document.querySelector(".modal-body").scrollTop = 0;
 
     if(records.length === 0)
     {
@@ -722,21 +740,6 @@ function openPlantHistoryModal(plant)
     {
         const card = document.createElement("div");
         card.className = "history-record";
-
-        const header = document.createElement("div");
-        header.className = "history-record-header";
-
-        const dateSpan = document.createElement("span");
-        dateSpan.textContent = "📅 " + formatDateYMD(rec.timestamp);
-        header.appendChild(dateSpan);
-
-        if(rec.label)
-        {
-            const tagSpan = document.createElement("span");
-            tagSpan.className = "history-record-tag";
-            tagSpan.textContent = rec.label;
-            header.appendChild(tagSpan);
-        }
 
         const imgBox = document.createElement("div");
         imgBox.className = "history-record-img";
@@ -753,8 +756,33 @@ function openPlantHistoryModal(plant)
         }
         imgBox.appendChild(img);
 
-        card.appendChild(header);
+        const footer = document.createElement("div");
+        footer.className = "history-record-footer";
+
+        const dateSpan = document.createElement("span");
+        dateSpan.textContent = formatDateYMD(rec.timestamp);
+        footer.appendChild(dateSpan);
+
+        if(rec.label)
+        {
+            const tagSpan = document.createElement("span");
+            tagSpan.className = "history-record-tag";
+            tagSpan.textContent = rec.label;
+            footer.appendChild(tagSpan);
+        }
+
         card.appendChild(imgBox);
+        card.appendChild(footer);
+
+        card.onclick = () =>
+        {
+            if(img.src)
+            {
+                document.getElementById("lightboxImg").src = img.src;
+                document.getElementById("photoLightbox").classList.add("active");
+            }
+        };
+
         listWrap.appendChild(card);
     });
 
