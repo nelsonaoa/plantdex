@@ -16,7 +16,7 @@
     <!-- 奇幻星空 × 鹿角蕨精靈主視覺橫幅 -->
     <header class="hero-banner">
         <div class="hero-image-wrapper">
-            <img src="../plant/hero-plant.jpg" alt="植屬於你 - 鹿角蕨精靈主視覺">
+            <img src="hero-plant.jpg" alt="植屬於你 - 鹿角蕨精靈主視覺">
         </div>
         <div class="hero-content">
             <span class="hero-badge">🌿 個人植栽收藏 × 生長影像</span>
@@ -49,14 +49,17 @@
         <div id="albumContainer"></div>
     </section>
 
-    <!-- 植物與照片詳情燈箱 -->
+    <!-- 植物歷程照片燈箱 -->
     <div class="modal-backdrop" id="detailModal">
         <div class="modal-card" onclick="event.stopPropagation()">
-            <div class="modal-img-wrap" id="modalImgWrap"></div>
-            <div class="modal-info">
-                <div class="modal-title" id="modalTitle"></div>
-                <div class="modal-meta" id="modalMeta"></div>
+            <div class="modal-header">
+                <div>
+                    <div class="modal-title" id="modalTitle"></div>
+                    <div class="modal-subtitle" id="modalSubtitle"></div>
+                </div>
+                <button class="modal-close" id="btnCloseModal" aria-label="關閉">✕</button>
             </div>
+            <div class="modal-body" id="modalHistoryList"></div>
         </div>
     </div>
 
