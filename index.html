@@ -1,42 +1,72 @@
 <!DOCTYPE html>
 <html lang="zh-TW">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>植物相簿</title>
-<link rel="stylesheet" href="style.css">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>植屬於你 - 雲端植物圖鑑與生長日誌</title>
+    <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
-<div class="top-bar">
-    <div class="mode-switch">
-        <button id="btnModeTaxonomy" class="btn-pill active">科屬分類</button>
-        <button id="btnModeTimeline" class="btn-pill">日期時間軸</button>
+    <!-- 頂部返回導覽列 -->
+    <div class="top-bar">
+        <a href="../index.html" class="back-btn">← 返回首頁</a>
     </div>
-    <button id="btnToggleAll" class="btn-pill">全部展開</button>
-    <button id="btnFilterAlive" class="btn-pill">顯示：全部</button>
-    <div class="search-box">
-        <input type="text" id="searchInput" placeholder="搜尋植物名稱、科、屬...">
-    </div>
-</div>
 
-<div class="status-bar" id="statusBar">正在載入最新植物照片...</div>
+    <!-- 奇幻星空 × 鹿角蕨精靈主視覺橫幅 -->
+    <header class="hero-banner">
+        <div class="hero-image-wrapper">
+            <img src="hero-plant.jpg" alt="植屬於你 - 鹿角蕨精靈主視覺">
+        </div>
+        <div class="hero-content">
+            <span class="hero-badge">🌿 個人植栽收藏 × 生長影像</span>
+            <h1>植屬於你｜線上圖鑑</h1>
+            <p class="subtitle">同步展示雲端備份的植物收藏，透過科學科屬分類與時間軸日誌，分享每一株綠植的生長點滴。</p>
+            <div class="hero-tags">
+                <span>✦ 科屬種科學分類</span>
+                <span>✦ 生長日誌時間軸</span>
+                <span>✦ 自動同步最新備份</span>
+            </div>
+        </div>
+    </header>
 
-<div id="albumContainer"></div>
+    <!-- 導覽列：切換檢視模式 -->
+    <nav class="album-nav">
+        <button id="btnModeTaxonomy" class="nav-btn active">🌿 科屬分類</button>
+        <button id="btnModeTimeline" class="nav-btn">📅 生長日誌</button>
+        <button id="btnToggleAll" class="nav-btn secondary">全部展開</button>
+        <button id="btnFilterAlive" class="nav-btn secondary">顯示：全部</button>
+    </nav>
 
-<!-- 植物與照片詳情燈箱 -->
-<div class="modal-backdrop" id="detailModal">
-    <div class="modal-card" onclick="event.stopPropagation()">
-        <div class="modal-img-wrap" id="modalImgWrap"></div>
-        <div class="modal-info">
-            <div class="modal-title" id="modalTitle"></div>
-            <div class="modal-meta" id="modalMeta"></div>
+    <!-- 主內容卡片區塊 -->
+    <section class="album-section">
+        <div class="toolbar-row">
+            <div class="status-bar" id="statusBar">正在載入最新植物圖鑑...</div>
+            <div class="search-box">
+                <input type="text" id="searchInput" placeholder="搜尋植物名稱、科、屬...">
+            </div>
+        </div>
+
+        <div id="albumContainer"></div>
+    </section>
+
+    <!-- 植物與照片詳情燈箱 -->
+    <div class="modal-backdrop" id="detailModal">
+        <div class="modal-card" onclick="event.stopPropagation()">
+            <div class="modal-img-wrap" id="modalImgWrap"></div>
+            <div class="modal-info">
+                <div class="modal-title" id="modalTitle"></div>
+                <div class="modal-meta" id="modalMeta"></div>
+            </div>
         </div>
     </div>
-</div>
 
-<div class="toast" id="toast"></div>
+    <div class="toast" id="toast"></div>
 
-<script src="app.js"></script>
+    <footer class="footer">
+        &copy; 2026 植屬於你. All rights reserved.
+    </footer>
+
+    <script src="app.js"></script>
 </body>
 </html>
