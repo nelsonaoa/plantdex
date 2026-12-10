@@ -7,8 +7,11 @@ let plantMap = new Map();
 let coverPhotoMap = new Map();
 let imageUrlCache = new Map();
 
+// 儲存從 JSON 解析出的自訂科名、屬名排序權重
+let familyRankMap = new Map();
+let genusRankMap = new Map();
+
 let viewMode = "TAXONOMY"; // TAXONOMY | TIMELINE
-let filterMode = "ALL";    // ALL | ALIVE
 let isAllExpanded = false;
 
 const intersectionObserver = new IntersectionObserver((entries) =>
@@ -67,13 +70,6 @@ function bindEvents()
         renderCurrentView();
     };
 
-    document.getElementById("btnFilterAlive").onclick = () =>
-    {
-        filterMode = (filterMode === "ALL") ? "ALIVE" : "ALL";
-        document.getElementById("btnFilterAlive").textContent = (filterMode === "ALL") ? "顯示：全部" : "顯示：僅存活";
-        renderCurrentView();
-    };
-
     document.getElementById("searchInput").addEventListener("input", () =>
     {
         renderCurrentView();
@@ -92,6 +88,114 @@ function updateModeButtons()
     document.getElementById("btnToggleAll").textContent = "全部展開";
 }
 
+// 解析 JSON 裡的自訂科屬排序（相容陣列、物件 Map 或單株植物上的 order 欄位）
+function buildCustomOrderMaps(customOrders, plants)
+{
+    familyRankMap.clear();
+    genusRankMap.clear();
+
+    if(customOrders)
+    {
+        // 1. 若 familyOrders 是陣列 ["仙人掌", "天南星", ...]
+        if(Array.isArray(customOrders.familyOrders))
+        {
+            customOrders.familyOrders.forEach((name, idx) =>
+            {
+                familyRankMap.set(String(name).trim(), idx);
+            });
+        }
+        // 2. 若 familyOrders 是物件 { "仙人掌": 0, "天南星": 1 }
+        else if(customOrders.familyOrders && typeof customOrders.familyOrders === "object")
+        {
+            Object.entries(customOrders.familyOrders).forEach(([name, rank]) =>
+            {
+                familyRankMap.set(String(name).trim(), Number(rank));
+            });
+        }
+
+        // 3. 若 genusOrders 是陣列或物件
+        if(Array.isArray(customOrders.genusOrders))
+        {
+            customOrders.genusOrders.forEach((name, idx) =>
+            {
+                genusRankMap.set(String(name).trim(), idx);
+            });
+        }
+        else if(customOrders.genusOrders && typeof customOrders.genusOrders === "object")
+        {
+            Object.entries(customOrders.genusOrders).forEach(([name, rank]) =>
+            {
+                genusRankMap.set(String(name).trim(), Number(rank));
+            });
+        }
+
+        // 4. 若是統一的 taxonomyOrders 陣列 (例如 [{ type: "FAMILY", name: "仙人掌", sortOrder: 0 }, ...])
+        if(Array.isArray(customOrders.taxonomyOrders))
+        {
+            customOrders.taxonomyOrders.forEach((item, idx) =>
+            {
+                const rank = (item.sortOrder !== undefined) ? Number(item.sortOrder) : ((item.order !== undefined) ? Number(item.order) : idx);
+                const itemName = String(item.name || item.key || "").trim();
+                if(!itemName)
+                {
+                    return;
+                }
+                if(item.type === "FAMILY" || item.level === "FAMILY")
+                {
+                    familyRankMap.set(itemName, rank);
+                }
+                else if(item.type === "GENUS" || item.level === "GENUS")
+                {
+                    genusRankMap.set(itemName, rank);
+                }
+            });
+        }
+    }
+
+    // 5. 若單株植物本身帶有 familyOrder / genusOrder 欄位也納入參考
+    plants.forEach((p) =>
+    {
+        const fam = (p.family || "").trim();
+        const gen = (p.genus || "").trim();
+        if(fam && p.familyOrder !== null && !familyRankMap.has(fam))
+        {
+            familyRankMap.set(fam, Number(p.familyOrder));
+        }
+        if(gen && p.genusOrder !== null && !genusRankMap.has(gen))
+        {
+            genusRankMap.set(gen, Number(p.genusOrder));
+        }
+    });
+}
+
+function sortFamilies(familyNames)
+{
+    return familyNames.sort((a, b) =>
+    {
+        const rankA = familyRankMap.has(a) ? familyRankMap.get(a) : Number.MAX_SAFE_INTEGER;
+        const rankB = familyRankMap.has(b) ? familyRankMap.get(b) : Number.MAX_SAFE_INTEGER;
+        if(rankA !== rankB)
+        {
+            return rankA - rankB;
+        }
+        return a.localeCompare(b, "zh-TW");
+    });
+}
+
+function sortGenera(genusNames)
+{
+    return genusNames.sort((a, b) =>
+    {
+        const rankA = genusRankMap.has(a) ? genusRankMap.get(a) : Number.MAX_SAFE_INTEGER;
+        const rankB = genusRankMap.has(b) ? genusRankMap.get(b) : Number.MAX_SAFE_INTEGER;
+        if(rankA !== rankB)
+        {
+            return rankA - rankB;
+        }
+        return a.localeCompare(b, "zh-TW");
+    });
+}
+
 function parseTimestamp(raw)
 {
     if(raw === null || raw === undefined || raw === "")
@@ -100,7 +204,6 @@ function parseTimestamp(raw)
     }
     if(typeof raw === "number")
     {
-        // 若為 10 位數秒級時間戳記，轉成毫秒
         return (raw < 10000000000) ? raw * 1000 : raw;
     }
     if(/^\d+$/.test(String(raw)))
@@ -129,6 +232,8 @@ async function fetchBackupData()
         allPlants = data.plants || [];
         allPhotos = data.photos || [];
 
+        buildCustomOrderMaps(data.customOrders, allPlants);
+
         plantMap.clear();
         allPlants.forEach((p) =>
         {
@@ -145,7 +250,9 @@ async function fetchBackupData()
             }
         });
 
-        statusBar.textContent = `最新備份：${data.backupName} ｜ 共 ${allPlants.length} 株植物、${allPhotos.length} 筆影像紀錄`;
+        const aliveCount = allPlants.filter(p => p.status === "ALIVE").length;
+        const archivedCount = allPlants.length - aliveCount;
+        statusBar.textContent = `最新備份：${data.backupName} ｜ 收藏 ${aliveCount} 株（已封存 ${archivedCount} 株）`;
         renderCurrentView();
     }
     catch(err)
@@ -192,36 +299,80 @@ function renderCurrentView()
     }
 }
 
-/* ==================== 模式一：科屬分類 ==================== */
+function createPlantCardElement(plant)
+{
+    const card = document.createElement("div");
+    card.className = "plant-card";
+
+    const coverFileId = coverPhotoMap.get(String(plant.id));
+    if(coverFileId)
+    {
+        const img = document.createElement("img");
+        img.alt = plant.name;
+        img.dataset.fileid = coverFileId;
+        intersectionObserver.observe(img);
+        card.appendChild(img);
+    }
+    else
+    {
+        const ph = document.createElement("div");
+        ph.className = "placeholder";
+        ph.textContent = "無封面照片";
+        card.appendChild(ph);
+    }
+
+    const label = document.createElement("div");
+    label.className = "card-label";
+    label.textContent = plant.name;
+    card.appendChild(label);
+
+    card.onclick = () => openDetailModal(plant, coverFileId, null);
+    return card;
+}
+
+/* ==================== 模式一：科屬分類 + 底部已封存 ==================== */
 function renderTaxonomyView(kw)
 {
     const container = document.getElementById("albumContainer");
     container.innerHTML = "";
 
-    const filtered = allPlants.filter((p) =>
+    const alivePlants = [];
+    const archivedPlants = [];
+
+    allPlants.forEach((p) =>
     {
-        if(filterMode === "ALIVE" && p.status !== "ALIVE")
-        {
-            return false;
-        }
         if(kw)
         {
             const name = (p.name || "").toLowerCase();
             const family = (p.family || "").toLowerCase();
             const genus = (p.genus || "").toLowerCase();
-            return name.includes(kw) || family.includes(kw) || genus.includes(kw);
+            if(!name.includes(kw) && !family.includes(kw) && !genus.includes(kw))
+            {
+                return;
+            }
         }
-        return true;
+
+        if(p.status === "ALIVE")
+        {
+            alivePlants.push(p);
+        }
+        else
+        {
+            archivedPlants.push(p);
+        }
     });
 
-    if(filtered.length === 0)
+    if(alivePlants.length === 0 && archivedPlants.length === 0)
     {
         container.innerHTML = `<div class="empty-hint">找不到符合條件的植物紀錄。</div>`;
         return;
     }
 
+    const autoExpand = kw.length > 0 || isAllExpanded;
+
+    // 1. 渲染上方「存活植物」：依自訂順序 科 -> 屬 -> 卡片
     const familyMap = new Map();
-    filtered.forEach((p) =>
+    alivePlants.forEach((p) =>
     {
         const familyName = (p.family && p.family.trim()) ? p.family.trim() : "未分類科";
         const genusName = (p.genus && p.genus.trim()) ? p.genus.trim() : "未分類屬";
@@ -238,10 +389,11 @@ function renderTaxonomyView(kw)
         genusMap.get(genusName).push(p);
     });
 
-    const autoExpand = kw.length > 0 || isAllExpanded;
+    const sortedFamilies = sortFamilies(Array.from(familyMap.keys()));
 
-    familyMap.forEach((genusMap, familyName) =>
+    sortedFamilies.forEach((familyName) =>
     {
+        const genusMap = familyMap.get(familyName);
         let familyTotal = 0;
         genusMap.forEach((list) =>
         {
@@ -264,8 +416,11 @@ function renderTaxonomyView(kw)
             familyContent.classList.toggle("hidden");
         };
 
-        genusMap.forEach((plants, genusName) =>
+        const sortedGenera = sortGenera(Array.from(genusMap.keys()));
+
+        sortedGenera.forEach((genusName) =>
         {
+            const plants = genusMap.get(genusName);
             const genusGroup = document.createElement("div");
             genusGroup.className = "genus-group";
 
@@ -284,42 +439,7 @@ function renderTaxonomyView(kw)
 
             plants.forEach((plant) =>
             {
-                const card = document.createElement("div");
-                card.className = "plant-card";
-
-                const coverFileId = coverPhotoMap.get(String(plant.id));
-                if(coverFileId)
-                {
-                    const img = document.createElement("img");
-                    img.alt = plant.name;
-                    img.dataset.fileid = coverFileId;
-                    intersectionObserver.observe(img);
-                    card.appendChild(img);
-                }
-                else
-                {
-                    const ph = document.createElement("div");
-                    ph.className = "placeholder";
-                    ph.textContent = "無封面照片";
-                    card.appendChild(ph);
-                }
-
-                const label = document.createElement("div");
-                label.className = "card-label";
-
-                if(plant.status === "DEAD")
-                {
-                    label.innerHTML += `<svg class="dead-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>`;
-                }
-
-                const nameSpan = document.createElement("span");
-                nameSpan.className = "name-text";
-                nameSpan.textContent = plant.name;
-                label.appendChild(nameSpan);
-
-                card.appendChild(label);
-                card.onclick = () => openDetailModal(plant, coverFileId, null);
-                plantGrid.appendChild(card);
+                plantGrid.appendChild(createPlantCardElement(plant));
             });
 
             genusGroup.appendChild(genusHeader);
@@ -331,6 +451,72 @@ function renderTaxonomyView(kw)
         familyGroup.appendChild(familyContent);
         container.appendChild(familyGroup);
     });
+
+    // 2. 渲染最下方「已封存」灰色區塊：只分科名、不分屬名
+    if(archivedPlants.length > 0)
+    {
+        const archivedSection = document.createElement("div");
+        archivedSection.className = "archived-section";
+
+        const rootHeader = document.createElement("div");
+        rootHeader.className = "archived-root-header" + (autoExpand ? "" : " collapsed");
+        rootHeader.textContent = `已封存(${archivedPlants.length})`;
+
+        const rootContent = document.createElement("div");
+        rootContent.className = "family-content" + (autoExpand ? "" : " hidden");
+
+        rootHeader.onclick = () =>
+        {
+            rootHeader.classList.toggle("collapsed");
+            rootContent.classList.toggle("hidden");
+        };
+
+        const archivedFamilyMap = new Map();
+        archivedPlants.forEach((p) =>
+        {
+            const familyName = (p.family && p.family.trim()) ? p.family.trim() : "未分類科";
+            if(!archivedFamilyMap.has(familyName))
+            {
+                archivedFamilyMap.set(familyName, []);
+            }
+            archivedFamilyMap.get(familyName).push(p);
+        });
+
+        const sortedArchivedFamilies = sortFamilies(Array.from(archivedFamilyMap.keys()));
+
+        sortedArchivedFamilies.forEach((familyName) =>
+        {
+            const plants = archivedFamilyMap.get(familyName);
+            const famGroup = document.createElement("div");
+            famGroup.className = "genus-group";
+
+            const famHeader = document.createElement("div");
+            famHeader.className = "archived-family-header" + (autoExpand ? "" : " collapsed");
+            famHeader.textContent = `${familyName}(${plants.length})`;
+
+            const plantGrid = document.createElement("div");
+            plantGrid.className = "plant-grid" + (autoExpand ? "" : " hidden");
+
+            famHeader.onclick = () =>
+            {
+                famHeader.classList.toggle("collapsed");
+                plantGrid.classList.toggle("hidden");
+            };
+
+            plants.forEach((plant) =>
+            {
+                plantGrid.appendChild(createPlantCardElement(plant));
+            });
+
+            famGroup.appendChild(famHeader);
+            famGroup.appendChild(plantGrid);
+            rootContent.appendChild(famGroup);
+        });
+
+        archivedSection.appendChild(rootHeader);
+        archivedSection.appendChild(rootContent);
+        container.appendChild(archivedSection);
+    }
 }
 
 /* ==================== 模式二：生長日誌時間軸 ==================== */
@@ -351,10 +537,6 @@ function renderTimelineView(kw)
         {
             return;
         }
-        if(filterMode === "ALIVE" && plant.status !== "ALIVE")
-        {
-            return;
-        }
         if(kw)
         {
             const name = (plant.name || "").toLowerCase();
@@ -367,7 +549,6 @@ function renderTimelineView(kw)
             }
         }
 
-        // 若照片沒有日期，退而使用該植株的入手日期或當前時間避免整筆被隱藏
         const ts = parseTimestamp(ph.date) || parseTimestamp(plant.acquireDate) || Date.now();
         validRecords.push({ photo: ph, plant: plant, timestamp: ts });
     });
@@ -545,7 +726,6 @@ function openDetailModal(plant, fileId, photoDateStr)
     }
 
     title.textContent = plant.name;
-    const statusText = (plant.status === "ALIVE") ? "存活中" : "已死亡 / 紀錄封存";
     const acquireTs = parseTimestamp(plant.acquireDate);
     const acquireDate = acquireTs ? new Date(acquireTs).toLocaleDateString("zh-TW") : "無紀錄";
     const dateLine = photoDateStr ? `拍攝日期：${photoDateStr}<br>` : "";
@@ -553,7 +733,6 @@ function openDetailModal(plant, fileId, photoDateStr)
     meta.innerHTML = `
         ${dateLine}
         科屬：${plant.family || "-"} / ${plant.genus || "-"}<br>
-        狀態：${statusText}<br>
         入手日期：${acquireDate}
     `;
 
