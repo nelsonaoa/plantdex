@@ -639,7 +639,7 @@ section.album-section
     font-size: 15px;
 }
 
-/* ==================== 植物所有照片紀錄燈箱 ==================== */
+/* ==================== 植物所有照片紀錄燈箱（寬高最大300px 矩形並排） ==================== */
 .modal-backdrop
 {
     position: fixed;
@@ -661,7 +661,7 @@ section.album-section
 {
     background: #FFFFFF;
     border-radius: 16px;
-    max-width: 560px;
+    max-width: 840px;
     width: 100%;
     max-height: 86vh;
     display: flex;
@@ -679,30 +679,32 @@ section.album-section
     padding: 16px 20px;
     background: var(--bg-color);
     border-bottom: 1px solid #e2e7e4;
+    flex-shrink: 0;
 }
 
 .modal-title
 {
-    font-size: 19px;
+    font-size: 20px;
     font-weight: 700;
     color: var(--primary-color);
 }
 
 .modal-subtitle
 {
-    font-size: 13.5px;
-    color: #55625b;
-    margin-top: 2px;
+    font-size: 14px;
+    color: #49554e;
+    margin-top: 3px;
+    font-weight: 500;
 }
 
 .modal-close
 {
     background: #e8edea;
     border: none;
-    width: 30px;
-    height: 30px;
+    width: 32px;
+    height: 32px;
     border-radius: 50%;
-    font-size: 15px;
+    font-size: 16px;
     color: #333;
     cursor: pointer;
     display: flex;
@@ -720,57 +722,113 @@ section.album-section
 {
     padding: 18px 20px;
     overflow-y: auto;
-    display: flex;
-    flex-direction: column;
-    gap: 18px;
+    flex: 1;
+}
+
+.history-grid
+{
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 14px;
+}
+
+@media (min-width: 640px)
+{
+    .history-grid
+    {
+        grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+        gap: 16px;
+    }
 }
 
 .history-record
 {
-    background: #f9fbfa;
-    border: 1px solid #e4eae6;
+    background: #ffffff;
+    border: 1px solid #e0e6e3;
     border-radius: 12px;
     overflow: hidden;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.05);
+    max-width: 300px;
+    width: 100%;
+    margin: 0 auto;
+    cursor: pointer;
+    transition: transform 0.15s ease;
 }
 
-.history-record-header
+.history-record:hover
 {
-    padding: 8px 14px;
-    background: var(--genus-bg);
-    color: var(--family-text);
-    font-size: 14px;
-    font-weight: 700;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-}
-
-.history-record-tag
-{
-    font-size: 12.5px;
-    font-weight: 600;
-    color: var(--primary-color);
-    background: #ffffff;
-    padding: 2px 8px;
-    border-radius: 10px;
+    transform: translateY(-2px);
 }
 
 .history-record-img
 {
     width: 100%;
-    max-height: 380px;
-    background: #181a1f;
-    display: flex;
-    align-items: center;
-    justify-content: center;
+    aspect-ratio: 1 / 1;
+    max-height: 300px;
+    background: #E8E2EE;
+    overflow: hidden;
 }
 
 .history-record-img img
 {
-    max-width: 100%;
-    max-height: 380px;
-    object-fit: contain;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
     display: block;
+}
+
+.history-record-footer
+{
+    padding: 8px 10px;
+    background: var(--genus-bg);
+    color: var(--family-text);
+    font-size: 13px;
+    font-weight: 700;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+}
+
+.history-record-tag
+{
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--primary-color);
+    background: #ffffff;
+    padding: 1px 7px;
+    border-radius: 8px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* 單張照片大圖預覽 */
+.lightbox-backdrop
+{
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.88);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 1100;
+    padding: 16px;
+    cursor: zoom-out;
+}
+
+.lightbox-backdrop.active
+{
+    display: flex;
+}
+
+.lightbox-backdrop img
+{
+    max-width: 95vw;
+    max-height: 92vh;
+    border-radius: 10px;
+    object-fit: contain;
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.5);
 }
 
 .footer
