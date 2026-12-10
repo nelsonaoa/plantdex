@@ -16,10 +16,14 @@
     --family-text: #332940;
     --genus-bg: #ECE5F6;
     --genus-text: #3E334D;
+    /* 已封存灰色系 */
+    --archived-bg: #DCE0E3;
+    --archived-text: #3A3F44;
+    --archived-sub-bg: #ECEFF1;
+    --archived-sub-text: #4B5157;
     --timeline-line: #CBBCE2;
     --timeline-dot: #9575CD;
     --card-radius: 12px;
-    --dead-red: #D93025;
 }
 
 *
@@ -173,7 +177,7 @@ body
     border-radius: 6px;
 }
 
-/* 導覽列（比照官網膠囊切換列） */
+/* 導覽列 */
 nav.album-nav
 {
     display: flex;
@@ -349,6 +353,59 @@ section.album-section
     margin-left: 6px;
 }
 
+/* ==================== 底部獨立：已封存灰色區塊 ==================== */
+.archived-section
+{
+    margin-top: 22px;
+    padding-top: 16px;
+    border-top: 1px dashed #cfd8dc;
+}
+
+.archived-root-header
+{
+    background-color: var(--archived-bg);
+    color: var(--archived-text);
+    padding: 10px 14px;
+    border-radius: 10px;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+    user-select: none;
+    display: flex;
+    align-items: center;
+    margin-bottom: 8px;
+}
+
+.archived-root-header.collapsed::after
+{
+    content: "▼";
+    font-size: 13px;
+    margin-left: 6px;
+}
+
+.archived-family-header
+{
+    background-color: var(--archived-sub-bg);
+    color: var(--archived-sub-text);
+    padding: 9px 14px;
+    border-radius: 10px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    user-select: none;
+    display: flex;
+    align-items: center;
+    margin-bottom: 8px;
+}
+
+.archived-family-header.collapsed::after
+{
+    content: "▼";
+    font-size: 12px;
+    margin-left: 6px;
+}
+
+/* 植物卡片網格 */
 .plant-grid
 {
     display: grid;
@@ -420,26 +477,9 @@ section.album-section
     font-size: 13px;
     font-weight: 600;
     color: #1D1B20;
-    display: flex;
-    align-items: center;
-    gap: 4px;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-}
-
-.card-label span.name-text
-{
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
-.dead-icon
-{
-    flex-shrink: 0;
-    width: 14px;
-    height: 14px;
-    color: var(--dead-red);
 }
 
 /* ==================== 模式二：生長日誌時間軸 ==================== */
@@ -674,29 +714,6 @@ section.album-section
     border-top: 1px solid #e0e0e0;
     padding-top: 20px;
     padding-bottom: 60px;
-}
-
-.toast
-{
-    position: fixed;
-    bottom: 20px;
-    left: 50%;
-    transform: translateX(-50%) translateY(80px);
-    background: var(--cosmic-dark);
-    color: #ffffff;
-    padding: 10px 18px;
-    border-radius: 8px;
-    font-size: 14px;
-    opacity: 0;
-    transition: all 0.25s ease;
-    z-index: 2000;
-    pointer-events: none;
-}
-
-.toast.show
-{
-    transform: translateX(-50%) translateY(0);
-    opacity: 1;
 }
 
 @media (max-width: 640px)
