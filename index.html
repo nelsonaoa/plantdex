@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>植物相簿</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="top-bar">
+    <div class="mode-switch">
+        <button id="btnModeTaxonomy" class="btn-pill active">科屬分類</button>
+        <button id="btnModeTimeline" class="btn-pill">日期時間軸</button>
+    </div>
+    <button id="btnToggleAll" class="btn-pill">全部展開</button>
+    <button id="btnFilterAlive" class="btn-pill">顯示：全部</button>
+    <div class="search-box">
+        <input type="text" id="searchInput" placeholder="搜尋植物名稱、科、屬...">
+    </div>
+</div>
+
+<div class="status-bar" id="statusBar">正在載入最新植物照片...</div>
+
+<div id="albumContainer"></div>
+
+<!-- 植物與照片詳情燈箱 -->
+<div class="modal-backdrop" id="detailModal">
+    <div class="modal-card" onclick="event.stopPropagation()">
+        <div class="modal-img-wrap" id="modalImgWrap"></div>
+        <div class="modal-info">
+            <div class="modal-title" id="modalTitle"></div>
+            <div class="modal-meta" id="modalMeta"></div>
+        </div>
+    </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
